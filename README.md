@@ -16,11 +16,6 @@ The OPUA framework extends the following baseline models for open-set semantic s
 Published in BMVC 2024  
 [[`arXiv`](https://arxiv.org/abs/2402.15374)]
 
-### EAM: On Advantages of Mask-level Recognition for Outlier-aware Segmentation
-[Matej Grcić](https://matejgrcic.github.io/), [Josip Šarić](https://jsaric.github.io/), [Siniša Šegvić](https://www.zemris.fer.hr/~ssegvic/index_en.html)  
-Published in CVPR workshop (VAND) 2023  
-[[`arXiv`](https://arxiv.org/abs/2301.03407)]
-
 
 ## Key Innovations & Contributions
 1. Proposes the **Distribution-Aligned Object Placement Network (DA-OPN)** to generate spatially and semantically coherent OoD data, resolving the unrealistic object placement issue of naive copy-paste methods.
@@ -44,17 +39,20 @@ Serves as the **synthetic data generator** for the OPUA framework. It addresses 
 - **High-Quality Output**: Produces synthetic images and corresponding binary masks (0 = inlier, 255 = outlier) for direct use in model training.
 
 ### Feature Distribution Alignment Visualization
-#### Before Alignment
-The feature distribution of naive synthetic data deviates significantly from real anomalies, leading to poor model generalization:
 
-![Feature Distribution (Before Alignment)](https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/distribution.png)  
-
-
-#### Covariance Alignment Effect
-The covariance alignment loss (proposed in Eq. (1) of the paper) effectively reduces the statistical discrepancy between synthetic and real features during training:
-
-![Covariance Alignment Loss Curve](https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/loss.png) 
-
+<div style="display: flex; gap: 20px; justify-content: center;">
+  <div style="text-align: center; flex: 1;">
+    <h4>Before Alignment</h4>
+    <p>The feature distribution of naive synthetic data deviates significantly from real anomalies, leading to poor model generalization:</p>
+    <img src="https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/distribution.png" alt="Feature Distribution (Before Alignment)" style="max-width: 100%;">
+  </div>
+  
+  <div style="text-align: center; flex: 1;">
+    <h4>Covariance Alignment Effect</h4>
+    <p>The covariance alignment loss (proposed in Eq. (1) of the paper) effectively reduces the statistical discrepancy between synthetic and real features during training:</p>
+    <img src="https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/loss.png" alt="Covariance Alignment Loss Curve" style="max-width: 100%;">
+  </div>
+</div>
 ### Installation
 #### Prerequisites
 - **System**: Linux (tested exclusively on Linux environments)
@@ -208,22 +206,6 @@ Key configuration file:
 configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_uncertainty_loss.yaml
 ```
 
-Key parameters:
-```yaml
-MODEL:
-  MASK_FORMER:
-    # Loss weights
-    CLASS_WEIGHT: 2.0
-    MASK_WEIGHT: 5.0
-    DICE_WEIGHT: 5.0
-    JSD_WEIGHT: 1.0
-    # Uncertainty loss weights
-    UNCERTAINTY_WEIGHT: 1.0
-    UNCERTAINTY_ENERGY_WEIGHT: 0.5
-    UNCERTAINTY_ENTROPY_WEIGHT: 0.5
-  SEM_SEG_HEAD:
-    NUM_CLASSES: 20  # 19 normal classes + 1 anomaly class + no_object
-
 INPUT:
   DATASET_MAPPER_NAME: "mask_former_semantic_binary"
 
@@ -271,40 +253,6 @@ python train_uncertainty.py \
 - **AuIoU**: Area Under IoU Curve
 - **IoU**: Intersection over Union
 - **F1 score**: Harmonic mean of precision and recall
-
-
-### Original Baseline Training & Evaluation (UNO/EAM)
-For reference, the original baseline models can be trained and evaluated as follows:
-
-#### UNO Training
-- Finetuning with additional negative objectness class (ADE20K negatives):
-```bash
-python finetune_UNO.py --config-file configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_IN21k_384_bs18_2k_city+vistas_uno.yaml --num-gpus 3
-```
-
-- Finetuning with additional negative objectness class (synthetic negatives):
-```bash
-python finetune_UNO_synthetic.py --config-file  configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_IN21k_384_bs18_2k_city+vistas_uno_synthetic.yaml --num-gpus 3
-```
-
-#### EAM Training
-- Rejecting predictions in negative instances:
-```bash
-python train_net.py --config-file configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_IN21k_384_bs12_2k_city+vistas_oe.yaml
-```
-
-#### UNO Evaluation
-```bash
-python train_net.py --config-file  configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_IN21k_384_bs18_115k_city+_vistas_uno.yaml --eval-only MODEL.WEIGHTS path_to_model DATASETS.TEST eval_dataset_name
-```
-
-#### EAM Evaluation
-```bash
-python train_net.py --config-file  configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_IN21k_384_bs18_115k_city+vistas.yaml --eval-only MODEL.WEIGHTS path_to_model DATASETS.TEST eval_dataset_name
-```
-
-`eval_dataset_name` can be: `("fs_static_val", "fs_laf_val", "road_anomaly",)`
-
 
 ### Checkpoints (Baseline Models)
 #### EAM
