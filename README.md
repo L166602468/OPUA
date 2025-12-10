@@ -1,6 +1,6 @@
 # Improving Road Anomaly Segmentation via Object Placement and Uncertainty Awareness
 
-![Framework of OPUA](https://example.com/fig2_framework.png)  
+![Framework of OPUA](https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/Framework.png)  
 
 ## Project Overview
 This project presents the complete implementation of the **OPUA (Object Placement with Uncertainty-Aware training)** framework, which builds upon open-set semantic segmentation baselines (UNO and EAM) to address road anomaly segmentation challenges in safety-critical scenarios (e.g., autonomous driving). The framework combines realistic out-of-distribution (OoD) synthetic data generation with uncertainty-aware training, significantly enhancing the model's robustness in detecting unknown road hazards (such as fallen cargo, stray animals, and construction debris) and generalizing across complex open-world driving environments.
@@ -47,13 +47,13 @@ Serves as the **synthetic data generator** for the OPUA framework. It addresses 
 #### Before Alignment
 The feature distribution of naive synthetic data deviates significantly from real anomalies, leading to poor model generalization:
 
-![Feature Distribution (Before Alignment)](https://example.com/feature_distribution_before.png)  
+![Feature Distribution (Before Alignment)](https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/distribution.png)  
 
 
 #### Covariance Alignment Effect
 The covariance alignment loss (proposed in Eq. (1) of the paper) effectively reduces the statistical discrepancy between synthetic and real features during training:
 
-![Covariance Alignment Loss Curve](https://example.com/covariance_alignment_loss.png) 
+![Covariance Alignment Loss Curve](https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/loss.png) 
 
 ### Installation
 #### Prerequisites
