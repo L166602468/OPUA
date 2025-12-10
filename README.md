@@ -7,17 +7,17 @@ The project is divided into two core modules, each encapsulated in a sibling fol
 ## Folder 1: DA-OPN (Distribution-Aligned Object Placement Network)
 ### Core Role
 Acts as the **synthetic data generator** for the OPUA framework. It addresses the flaw of naive copy-paste methods (unrealistic object placement) by generating spatially and semantically coherent OoD synthetic data.
-> 📚 详细安装步骤、使用教程及参数说明，请查看：[DA-OPN 专属文档](DA-OPN/README.md)
+> 📚 详细安装步骤、使用教程及参数说明，请查看：[DA-OPN](DA-OPN/README.md)
 
 ### Key Capabilities
 - Constrains anomaly placement to valid drivable road regions, avoiding physically implausible positions (e.g., objects floating in the sky).
 - Aligns the feature distribution of synthetic anomalies with real-world anomalies via statistical metrics (mean, variance, covariance), reducing the domain gap.
 - Outputs high-quality synthetic images with corresponding binary masks (0 = inlier, 255 = outlier) for subsequent model training.
 
-## Folder 2: Open-set-M2F (原 Uncertainty-Aware-Seg 重命名后)
+## Folder 2: Open-set-M2F
 ### Core Role
 Serves as the **anomaly segmentation model trainer** for the OPUA framework. It leverages synthetic data from DA-OPN and integrates uncertainty-aware training to refine the model's ability to distinguish between in-distribution (ID) and OoD regions.
-> 📚 详细安装步骤、自定义使用教程及参数说明，请查看：[Open-set-M2F 专属文档](Open-set-M2F/README_CUSTOM.md)
+> 📚 详细安装步骤、自定义使用教程及参数说明，请查看：[Open-set-M2F](Open-set-M2F/README_CUSTOM.md)
 
 ### Key Capabilities
 - Supports baseline models (UNO and EAM) for open-set semantic segmentation, with an extended version adding uncertainty-based loss.
