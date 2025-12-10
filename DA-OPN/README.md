@@ -31,7 +31,7 @@ We provide the following pretrained models:
 |--------------|------------------------------------------|----------------------------------------------|-----------|
 | Cityscapes   | Provide scene images and segmentation annotations | PNG (RGB images + labelIds annotations)      | ✅ Required |
 | COCO         | Extract object images and masks          | RGBA object images + single-channel grayscale masks | ✅ Required |
-| Fishyscapes  | Real scene reference (optimize discriminator training) | PNG/JPG (RGB images)                         | ⚠️ Optional |
+| Fishyscapes  | Real scene reference | PNG/JPG (RGB images)                         | ⚠️ Optional |
 
 ### Dataset Structure
 ```
