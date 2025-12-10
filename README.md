@@ -40,19 +40,22 @@ Serves as the **synthetic data generator** for the OPUA framework. It addresses 
 
 ### Feature Distribution Alignment Visualization
 
-<div style="display: flex; gap: 20px; justify-content: center;">
-  <div style="text-align: center; flex: 1;">
-    <h4>Before Alignment</h4>
-    <p>The feature distribution of naive synthetic data deviates significantly from real anomalies, leading to poor model generalization:</p>
-    <img src="https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/distribution.png" alt="Feature Distribution (Before Alignment)" style="max-width: 100%;">
-  </div>
-  
-  <div style="text-align: center; flex: 1;">
-    <h4>Covariance Alignment Effect</h4>
-    <p>The covariance alignment loss (proposed in Eq. (1) of the paper) effectively reduces the statistical discrepancy between synthetic and real features during training:</p>
-    <img src="https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/loss.png" alt="Covariance Alignment Loss Curve" style="max-width: 100%;">
-  </div>
-</div>
+### Feature Distribution Alignment Visualization
+
+<table style="width:100%; border-collapse: collapse;">
+  <tr>
+    <td style="width:50%; padding:0 15px; text-align:center; vertical-align:top;">
+      <h4>Before Alignment</h4>
+      <p>The feature distribution of naive synthetic data deviates significantly from real anomalies, leading to poor model generalization:</p>
+      <img src="https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/distribution.png" alt="Feature Distribution (Before Alignment)" style="max-width:100%;">
+    </td>
+    <td style="width:50%; padding:0 15px; text-align:center; vertical-align:top;">
+      <h4>Covariance Alignment Effect</h4>
+      <p>The covariance alignment loss (proposed in Eq. (1) of the paper) effectively reduces the statistical discrepancy between synthetic and real features during training:</p>
+      <img src="https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/loss.png" alt="Covariance Alignment Loss Curve" style="max-width:100%;">
+    </td>
+  </tr>
+</table>
 ### Installation
 #### Prerequisites
 - **System**: Linux (tested exclusively on Linux environments)
