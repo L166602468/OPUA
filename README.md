@@ -56,6 +56,7 @@ Serves as the **synthetic data generator** for the OPUA framework. It addresses 
     </td>
   </tr>
 </table>
+
 ### Installation
 #### Prerequisites
 - **System**: Linux (tested exclusively on Linux environments)
