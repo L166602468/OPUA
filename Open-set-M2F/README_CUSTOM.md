@@ -1,26 +1,84 @@
-# Open-set-M2F with Uncertainty-based Loss Function
+# Open-set Semantic Segmentation with Mask-level Recognition & Uncertainty-based Loss
 
-This repository extends the original [Open-set-M2F](https://github.com/facebookresearch/Mask2Former) repository with uncertainty-based loss functions for improved anomaly detection. The implementation adds energy-based, entropy-based, and softmax distance uncertainty losses to enhance out-of-distribution detection performance.
+This repository provides implementations for open-set semantic segmentation, including the original baseline models (UNO and EAM) and an extended version with uncertainty-based loss functions for improved anomaly detection.
 
-## 🚀 Features
+## 📚 Original Baseline Models
 
-- **Uncertainty-based Loss Functions**: Energy, entropy, based uncertainty losses
+### Papers
+
+#### :scroll: UNO: Outlier detection by ensembling uncertainty with negative objectness
+[Anja Delić](https://github.com/adelic99), [Matej Grcić](https://matejgrcic.github.io/), [Siniša Šegvić](https://www.zemris.fer.hr/~ssegvic/index_en.html)  
+Published in BMVC 2024  
+[[`arXiv`](https://arxiv.org/abs/2402.15374)]
+
+#### :scroll: EAM: On Advantages of Mask-level Recognition for Outlier-aware Segmentation
+[Matej Grcić](https://matejgrcic.github.io/), [Josip Šarić](https://jsaric.github.io/), [Siniša Šegvić](https://www.zemris.fer.hr/~ssegvic/index_en.html)  
+Published in CVPR workshop (VAND) 2023  
+[[`arXiv`](https://arxiv.org/abs/2301.03407)]
+
+### Installation
+Follow the [installation instructions](INSTALL.md), similar to the original Mask2Former repo.
+
+### Training (Baseline)
+
+#### UNO
+- Finetuning with additional negative objectness class (ADE20K negatives):
+```bash
+python finetune_UNO.py --config-file configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_IN21k_384_bs18_2k_city+vistas_uno.yaml --num-gpus 3
+```
+
+- Finetuning with additional negative objectness class (synthetic negatives):
+```bash
+python finetune_UNO_synthetic.py --config-file  configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_IN21k_384_bs18_2k_city+vistas_uno_synthetic.yaml --num-gpus 3
+```
+
+#### EAM
+- Rejecting predictions in negative instances:
+```bash
+python train_net.py --config-file configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_IN21k_384_bs12_2k_city+vistas_oe.yaml
+```
+
+### Evaluation (Baseline)
+
+#### UNO
+```bash
+python train_net.py --config-file  configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_IN21k_384_bs18_115k_city+_vistas_uno.yaml --eval-only MODEL.WEIGHTS path_to_model DATASETS.TEST eval_dataset_name
+```
+
+#### EAM
+```bash
+python train_net.py --config-file  configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_IN21k_384_bs18_115k_city+vistas.yaml --eval-only MODEL.WEIGHTS path_to_model DATASETS.TEST eval_dataset_name
+```
+
+`eval_dataset_name` can be: `("fs_static_val", "fs_laf_val", "road_anomaly",)`
+
+### Checkpoints (Baseline)
+
+#### EAM
+- Mask2Former with SWIN-L backbone trained on Cityscapes (CS): [weights](https://drive.google.com/file/d/1AaBePz8MQe3NBxMa768yTNuW2I8Tpyv1/view?usp=sharing)
+- Mask2Former with SWIN-L backbone trained on Cityscapes and Vistas (CS&MV): [weights](https://drive.google.com/file/d/1Ebgr9wc-UivGGiqMPNnYwm1LvGzA3YkR/view?usp=sharing)
+- Mask2Former with SWIN-L backbone (CS&MV) fine-tuned with ADE20k negatives: [weights](https://drive.google.com/file/d/1u5s10ZhYNR50M5lqW4bjriHdfDMe1xH-/view?usp=sharing)
+
+#### UNO
+- Mask2Former with SWIN-L backbone (CS&MV) with K+2 classes fine-tuned with ADE20k negatives: [weights](https://drive.google.com/file/d/1ablD-t34MXcP-oSSzSq0-TNz0AxKtp_m/view?usp=sharing)
+- Mask2Former with SWIN-L backbone (CS&MV) with K+2 classes fine-tuned with synthetic negatives: [weights](https://drive.google.com/file/d/108CHRZFWTnDBonQv2yRjRL3JNj4_y47E/view?usp=sharing)
+- DenseFlow pretrained on CS&MV: [weights](https://drive.google.com/file/d/1vS7K2irT2Gxh_8UQ9Aw1X5t5l6tG0Eol/view?usp=sharing)
+
+
+## 🚀 Extended Version with Uncertainty-based Loss
+
+This extension builds upon the original baseline, adding uncertainty-based loss functions to enhance out-of-distribution detection performance.
+
+### Features
+
+- **Uncertainty-based Loss Functions**: Energy-based, entropy-based, and softmax distance uncertainty losses
 - **Binary Mask Support**: Training with binary masks (0=inlier, 255=outlier)
 - **Enhanced Evaluation Metrics**: FPR95, AP, AUROC, AuIoU, IoU, and F1 score
 - **Synthetic Dataset Support**: Easy integration of synthetic training data
 
-## 📋 Table of Contents
+### Installation
 
-- [Installation](#installation)
-- [Dataset Preparation](#dataset-preparation)
-- [Training](#training)
-- [Inference/Evaluation](#inferenceevaluation)
-- [Custom Modifications](#custom-modifications)
-- [Configuration](#configuration)
-
-## 🔧 Installation
-
-Follow the original installation instructions from [INSTALL.md](INSTALL.md). The key requirements are:
+Follow the original installation instructions from [INSTALL.md](INSTALL.md) with these additional steps:
 
 ```bash
 # Install dependencies
@@ -34,11 +92,9 @@ cd mask2former/modeling/pixel_decoder/ops
 sh make.sh
 ```
 
-## 📦 Dataset Preparation
+### Dataset Preparation
 
-### Training Dataset Structure
-
-Place your training dataset in the following structure:
+#### Training Dataset Structure
 
 ```
 train_set/
@@ -47,13 +103,11 @@ train_set/
                          # 0 = inlier, 255 = outlier
 ```
 
-**Important**: The masks should be binary:
+**Important**: Masks are binary:
 - `0`: Normal/inlier regions
 - `255`: Anomaly/outlier regions
 
-### Validation Dataset Structure
-
-Place validation datasets in the `val/` directory:
+#### Validation Dataset Structure
 
 ```
 val/
@@ -72,11 +126,9 @@ val/
     └── dataset_ObstacleTrack/
 ```
 
-## 🎯 Training
+### Training (Extended Version)
 
-### Quick Start
-
-Train the model with uncertainty-based loss:
+#### Quick Start
 
 ```bash
 python train_uncertainty.py \
@@ -84,15 +136,14 @@ python train_uncertainty.py \
     --num-gpus 3
 ```
 
-### Training Configuration
+#### Training Configuration
 
-The training configuration file is located at:
+Key configuration file:
 ```
 configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_uncertainty_loss.yaml
 ```
 
-Key configuration parameters:
-
+Key parameters:
 ```yaml
 MODEL:
   MASK_FORMER:
@@ -116,18 +167,16 @@ DATASETS:
   TEST: ("fs_static_val", "fs_laf_val", "road_anomaly", ...)
 ```
 
-### Training Parameters
+#### Training Parameters
 
 - `--config-file`: Path to configuration file
 - `--num-gpus`: Number of GPUs to use
 - `--resume`: Resume training from checkpoint (optional)
 - `--eval-only`: Evaluation only mode (optional)
 
-## 🔍 Inference/Evaluation
+### Inference/Evaluation (Extended Version)
 
-### Single Dataset Evaluation
-
-Evaluate on a specific validation dataset:
+#### Single Dataset Evaluation
 
 ```bash
 python train_uncertainty.py \
@@ -137,9 +186,7 @@ python train_uncertainty.py \
     DATASETS.TEST fs_static_val
 ```
 
-### Multiple Dataset Evaluation
-
-Evaluate on multiple datasets:
+#### Multiple Dataset Evaluation
 
 ```bash
 python train_uncertainty.py \
@@ -149,7 +196,7 @@ python train_uncertainty.py \
     DATASETS.TEST "('fs_static_val', 'fs_laf_val', 'road_anomaly')"
 ```
 
-### Available Validation Datasets
+#### Available Validation Datasets
 
 - `fs_static_val`: Fishyscapes Static
 - `fs_laf_val`: Fishyscapes LostAndFound
@@ -157,176 +204,81 @@ python train_uncertainty.py \
 - `smiyc_anomalytrack_val`: SegmentMe AnomalyTrack
 - `smiyc_obstacletrack_val`: SegmentMe ObstacleTrack
 
-### Evaluation Metrics
-
-The evaluation outputs the following metrics:
+#### Evaluation Metrics
 
 - **FPR@TPR95**: False Positive Rate at True Positive Rate = 95%
 - **AP**: Average Precision
 - **AUROC**: Area Under ROC Curve
+- **AuIoU**: Area Under IoU Curve
+- **IoU**: Intersection over Union
+- **F1 score**: Harmonic mean of precision and recall
 
+### Custom Modifications
 
-## 🔨 Custom Modifications
+The extended version includes these key modifications:
 
-This repository extends the original Open-set-M2F with the following modifications:
+1. **Uncertainty Loss Functions** (`mask2former/modeling/criterion.py`)
+   - Energy-based uncertainty: `-log(sum(exp(logits)))`
+   - Entropy-based uncertainty: `-sum(p * log(p))`
+   - Combined uncertainty: Weighted combination
 
-### 1. Uncertainty Loss Functions
+2. **Dataset Registration** (`mask2former/data/datasets/register_synthetic.py`)
+   - Registers synthetic training dataset with binary masks
+   - Maps binary masks (0, 255) to class labels (0, 19)
 
-**File**: `mask2former/modeling/criterion.py`
+3. **Binary Mask Dataset Mapper** (`mask2former/data/dataset_mappers/mask_former_semantic_dataset_mapper_binary.py`)
+   - Converts 0 → class 0 (inlier)
+   - Converts 255 → class 19 (outlier)
 
-Added `loss_uncertainty()` method that computes:
-- **Energy-based uncertainty**: `-log(sum(exp(logits)))`
-- **Entropy-based uncertainty**: `-sum(p * log(p))`
-- **Combined uncertainty**: Weighted combination of all above
+4. **Enhanced Evaluation Metrics** (`mask2former/evaluation/ood_detection_evaluation_UNO.py`)
+   - FPR@TPR95 calculation
+   - IoU and AuIoU metrics
+   - F1 score computation
 
-### 2. Dataset Registration
+5. **Configuration Updates** (`mask2former/config.py`)
+   - Added uncertainty loss weight configurations
 
-**File**: `mask2former/data/datasets/register_synthetic.py`
+6. **Model Architecture Updates** (`mask2former/maskformer_model_joint_flow.py`)
+   - Integrated uncertainty loss into training pipeline
 
-Registers the synthetic training dataset with binary masks:
-- Automatically maps binary masks (0, 255) to class labels (0, 19)
-- Supports custom dataset paths via environment variable
+## 📄 License
 
-### 3. Binary Mask Dataset Mapper
+Shield: [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-**File**: `mask2former/data/dataset_mappers/mask_former_semantic_dataset_mapper_binary.py`
+The majority of this project is licensed under a [MIT License](LICENSE).
 
-Handles binary mask format:
-- Converts 0 → class 0 (inlier)
-- Converts 255 → class 19 (outlier)
-
-### 4. Enhanced Evaluation Metrics
-
-**File**: `mask2former/evaluation/ood_detection_evaluation_UNO.py`
-
-Extended evaluation to include:
-- FPR@TPR95 calculation
-- IoU and AuIoU metrics
-- F1 score computation
-
-### 5. Configuration Updates
-
-**File**: `mask2former/config.py`
-
-Added uncertainty loss weight configurations:
-- `UNCERTAINTY_WEIGHT`
-- `UNCERTAINTY_ENERGY_WEIGHT`
-- `UNCERTAINTY_ENTROPY_WEIGHT`
-
-### 6. Model Architecture Updates
-
-**File**: `mask2former/maskformer_model_joint_flow.py`
-
-Integrated uncertainty loss into the training pipeline:
-- Added uncertainty loss to weight dictionary
-- Included "uncertainty" in losses list
-
-## ⚙️ Configuration
-
-### Adjusting Loss Weights
-
-Modify the configuration file to adjust loss weights:
-
-```yaml
-MODEL:
-  MASK_FORMER:
-    UNCERTAINTY_WEIGHT: 1.0        # Combined uncertainty loss
-    UNCERTAINTY_ENERGY_WEIGHT: 0.5  # Energy-based loss
-    UNCERTAINTY_ENTROPY_WEIGHT: 0.5 # Entropy-based loss
-```
-
-### Custom Dataset Paths
-
-Set environment variable for custom dataset paths:
-
-```bash
-export DETECTRON2_DATASETS=/path/to/your/datasets
-```
-
-## 📁 File Structure
-
-Key files added/modified:
-
-```
-Open-set-M2F/
-├── train_uncertainty.py                    # New training script
-├── mask2former/
-│   ├── modeling/
-│   │   └── criterion.py                     # Added uncertainty loss
-│   ├── data/
-│   │   ├── datasets/
-│   │   │   ├── register_synthetic.py       # New dataset registration
-│   │   │   ├── register_fs_static.py        # Modified paths
-│   │   │   ├── register_fs_laf.py          # Modified paths
-│   │   │   └── register_road_anomaly.py    # Modified paths
-│   │   └── dataset_mappers/
-│   │       └── mask_former_semantic_dataset_mapper_binary.py  # New mapper
-│   ├── evaluation/
-│   │   └── ood_detection_evaluation_UNO.py  # Enhanced metrics
-│   ├── config.py                           # Added uncertainty configs
-│   └── maskformer_model_joint_flow.py      # Integrated uncertainty loss
-└── configs/
-    └── cityscapes/
-        └── semantic-segmentation/
-            └── swin/
-                └── maskformer2_swin_large_uncertainty_loss.yaml  # New config
-```
-
-## 🐛 Troubleshooting
-
-### Dataset Not Found
-
-Ensure datasets are properly registered:
-
-```python
-from detectron2.data import DatasetCatalog
-print(DatasetCatalog.list())  # Should include "synthetic_train"
-```
-
-### Loss Function Not Working
-
-Check that the configuration includes:
-- `losses = ["labels", "masks", "jsd", "uncertainty"]`
-- Corresponding weight configurations
-
-### Class Number Mismatch
-
-Ensure `NUM_CLASSES` is set to 20 (19 normal + 1 anomaly + no_object)
-
-### CUDA Out of Memory
-
-Reduce batch size in configuration:
-
-```yaml
-SOLVER:
-  IMS_PER_BATCH: 8  # Reduce from 12
-```
-
-## 📚 Additional Documentation
-
-- [Uncertainty Loss Training Guide](UNCERTAINTY_LOSS_TRAINING.md): Detailed training guide
-- [Loss Functions Documentation](LOSS_FUNCTIONS.md): Loss function details
-- [Dataset Path Changes](DATASET_PATH_CHANGES.md): Dataset path modifications
+Portions of the project are available under separate license terms:
+- Swin-Transformer-Semantic-Segmentation: [MIT license](https://github.com/SwinTransformer/Swin-Transformer-Semantic-Segmentation/blob/main/LICENSE)
+- Deformable-DETR: [Apache-2.0 License](https://github.com/fundamentalvision/Deformable-DETR/blob/main/LICENSE)
 
 ## 📝 Citation
 
-If you use this code, please cite the original papers:
+If you use this code, please cite the relevant papers:
 
-```bibtex
+```BibTeX
 @inproceedings{delic24bmvc,
   title={Outlier detection by ensembling uncertainty with negative objectness},
   author={Anja Delić and Matej Grcic and Siniša Šegvić},
   journal={BMVC 2024 British Machine Vision Conference},
   year={2024}
 }
+
+@inproceedings{grcic23cvprw,
+  title={On Advantages of Mask-level Recognition for Outlier-aware Segmentation},
+  author={Matej Grcic and Josip Šarić and Siniša Šegvić},
+  journal={CVPR 2023 Workshop Visual Anomaly and Novelty Detection (VAND)},
+  year={2023}
+}
+
+@inproceedings{cheng2021mask2former,
+  title={Masked-attention Mask Transformer for Universal Image Segmentation},
+  author={Bowen Cheng and Ishan Misra and Alexander G. Schwing and Alexander Kirillov and Rohit Girdhar},
+  journal={CVPR},
+  year={2022}
+}
 ```
 
-## 🙏 Acknowledgments
+## 🙏 Acknowledgements
 
-- Original Open-set-M2F repository: [Mask2Former](https://github.com/facebookresearch/Mask2Former)
-- This implementation extends the original work with uncertainty-based loss functions
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
+- This code extends [Mask2Former](https://github.com/facebookresearch/Mask2Former)
+- The original baseline models are from the Open-set-M2F repository
