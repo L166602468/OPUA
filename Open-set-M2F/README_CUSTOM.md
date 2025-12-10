@@ -11,11 +11,6 @@ This repository provides implementations for open-set semantic segmentation, inc
 Published in BMVC 2024  
 [[`arXiv`](https://arxiv.org/abs/2402.15374)]
 
-#### :scroll: EAM: On Advantages of Mask-level Recognition for Outlier-aware Segmentation
-[Matej Grcić](https://matejgrcic.github.io/), [Josip Šarić](https://jsaric.github.io/), [Siniša Šegvić](https://www.zemris.fer.hr/~ssegvic/index_en.html)  
-Published in CVPR workshop (VAND) 2023  
-[[`arXiv`](https://arxiv.org/abs/2301.03407)]
-
 ### Installation
 Follow the [installation instructions](INSTALL.md), similar to the original Mask2Former repo.
 
@@ -53,11 +48,6 @@ python train_net.py --config-file  configs/cityscapes/semantic-segmentation/swin
 `eval_dataset_name` can be: `("fs_static_val", "fs_laf_val", "road_anomaly",)`
 
 ### Checkpoints (Baseline)
-
-#### EAM
-- Mask2Former with SWIN-L backbone trained on Cityscapes (CS): [weights](https://drive.google.com/file/d/1AaBePz8MQe3NBxMa768yTNuW2I8Tpyv1/view?usp=sharing)
-- Mask2Former with SWIN-L backbone trained on Cityscapes and Vistas (CS&MV): [weights](https://drive.google.com/file/d/1Ebgr9wc-UivGGiqMPNnYwm1LvGzA3YkR/view?usp=sharing)
-- Mask2Former with SWIN-L backbone (CS&MV) fine-tuned with ADE20k negatives: [weights](https://drive.google.com/file/d/1u5s10ZhYNR50M5lqW4bjriHdfDMe1xH-/view?usp=sharing)
 
 #### UNO
 - Mask2Former with SWIN-L backbone (CS&MV) with K+2 classes fine-tuned with ADE20k negatives: [weights](https://drive.google.com/file/d/1ablD-t34MXcP-oSSzSq0-TNz0AxKtp_m/view?usp=sharing)
@@ -143,29 +133,6 @@ Key configuration file:
 configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_uncertainty_loss.yaml
 ```
 
-Key parameters:
-```yaml
-MODEL:
-  MASK_FORMER:
-    # Loss weights
-    CLASS_WEIGHT: 2.0
-    MASK_WEIGHT: 5.0
-    DICE_WEIGHT: 5.0
-    JSD_WEIGHT: 1.0
-    # Uncertainty loss weights
-    UNCERTAINTY_WEIGHT: 1.0
-    UNCERTAINTY_ENERGY_WEIGHT: 0.5
-    UNCERTAINTY_ENTROPY_WEIGHT: 0.5
-  SEM_SEG_HEAD:
-    NUM_CLASSES: 20  # 19 normal classes + 1 anomaly class + no_object
-
-INPUT:
-  DATASET_MAPPER_NAME: "mask_former_semantic_binary"
-
-DATASETS:
-  TRAIN: ("synthetic_train",)
-  TEST: ("fs_static_val", "fs_laf_val", "road_anomaly", ...)
-```
 
 #### Training Parameters
 

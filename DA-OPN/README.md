@@ -60,39 +60,6 @@ data/
         └── original/           # Real scene images
 ```
 
-## 🤖 Model Architecture
-### Core Components
-1. **ResNet50Backbone**
-   - Feature extraction based on pretrained ResNet50
-   - Includes convolutional layers, pooling layers, and projection layers
-2. **DistributionDiscriminator**
-   - Analyzes feature statistical properties (mean, variance, etc.)
-   - Predicts authenticity scores via a multi-layer perceptron (MLP)
-   - Outputs authenticity scores between 0 and 1
-3. **RealismDiscriminator**
-   - Combines ResNet50Backbone and DistributionDiscriminator
-   - Supports dual functions of feature extraction and authenticity scoring
-
-## 🔍 Loss Function
-The DiscriminatorCriterion combines multiple loss components:
-1. **Contrastive Loss (InfoNCE)**: Cross-entropy loss regulated by temperature parameter to enhance feature discriminability
-2. **Distribution Alignment Loss**: Includes KL divergence and L2 loss to align synthetic feature distribution with real features
-3. **Covariance Loss**: Matches the covariance structure of synthetic and real features
-4. **Ranking Loss**: Listwise ranking supervision based on pseudo-quality scores
-5. **Score Sparsity Loss**: Encourages more dispersed score distribution to improve discrimination
-
-### Total Loss Function
-```
-loss_total = (
-    contrast_weight * loss_contrast
-    + kl_weight * loss_kl
-    + l2_weight * loss_l2
-    + cov_weight * loss_cov
-    + rank_weight * loss_rank
-    + score_sparsity_weight * loss_sparsity
-)
-```
-
 ## 📚 Usage
 ### 🔧 Training Pipeline
 
