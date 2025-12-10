@@ -25,7 +25,7 @@ Published in CVPR workshop (VAND) 2023
 ## Key Innovations & Contributions
 1. Proposes the **Distribution-Aligned Object Placement Network (DA-OPN)** to generate spatially and semantically coherent OoD data, resolving the unrealistic object placement issue of naive copy-paste methods.
 2. Introduces an **uncertainty-aware learning strategy** that fuses energy and entropy metrics for hard-example mining, guiding the model to focus on ambiguous high-information regions.
-3. Achieves state-of-the-art (SOTA) performance on four benchmark datasets, with 95.80% AP on SMIYC RO-21 and an average \(FPR_{95}\) of 3.00%.
+3. Achieves state-of-the-art (SOTA) performance on four benchmark datasets, with 95.80% AP on SMIYC RO-21 and an average FPR₉₅ of 3.00%.
 
 
 ### Core Workflow
@@ -112,25 +112,6 @@ data/
         └── original/           # Real anomaly reference images
 ```
 
-### Model Architecture
-| Component | Description |
-|-----------|-------------|
-| ResNet50Backbone | Pretrained ResNet50-based feature extractor, including convolutional layers, pooling layers, and projection layers |
-| DistributionDiscriminator | Analyzes feature statistical properties (mean, variance, covariance) and predicts the realism score of synthetic data via MLP |
-| RealismDiscriminator | Combines ResNet50Backbone and DistributionDiscriminator to support end-to-end feature extraction and realism evaluation |
-
-### Loss Function
-DA-OPN uses a multi-component loss function to ensure synthetic data quality and feature alignment:
-```
-loss_total = (
-    contrast_weight * loss_contrast       # InfoNCE contrastive loss (enhances feature discriminability)
-    + kl_weight * loss_kl                 # KL divergence (aligns distribution shapes)
-    + l2_weight * loss_l2                 # L2 loss (reduces mean difference)
-    + cov_weight * loss_cov               # Covariance loss (matches feature covariance, Eq. (1) in paper)
-    + rank_weight * loss_rank             # Ranking loss (supervises sample quality ordering)
-    + score_sparsity_weight * loss_sparsity  # Sparsity loss (improves score discrimination)
-)
-```
 
 ### Usage
 #### Training DA-OPN
