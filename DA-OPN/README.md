@@ -21,7 +21,7 @@ conda env create --file=OA-OPN.yml
 ## 🤖 Pretrained Models
 We provide the following pretrained models:
 
-| Model | Description | #Params | Download |
+| Model | Description | Params | Download |
 | --- | --- | --- | --- |
 | OA-OPN | OoD Placement Network | 276M | [Download](https://drive.google.com/file/d/15BgUHj1LrbQmPdOpzyVuBL7gBgX_K0pL/view?usp=drive_link) |
 
