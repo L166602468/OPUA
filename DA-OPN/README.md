@@ -95,9 +95,7 @@ loss_total = (
 
 ## 📚 Usage
 ### 🔧 Training Pipeline
-#### Pre-Training Configuration
-- **Environment Requirements**: Python 3.x, PyTorch, torchvision, numpy, PIL, etc.
-- **Install Dependencies**: `pip install -r requirements.txt` (supplement based on actual dependencies)
+
 
 #### Core Training Command
 ```bash
