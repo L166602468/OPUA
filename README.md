@@ -38,8 +38,10 @@ Serves as the **synthetic data generator** for the OPUA framework. It addresses 
 - **Feature Distribution Alignment**: Aligns the statistical properties (mean, variance, covariance) of synthetic anomaly features with real anomalies, minimizing the domain gap between synthetic and real data.
 - **High-Quality Output**: Produces synthetic images and corresponding binary masks (0 = inlier, 255 = outlier) for direct use in model training.
 
-### Feature Distribution Alignment Visualization
-
+### Inference Efficiency
+| Model Parameter Count | Inference FPS | Model GFLOPs |
+|-----------------------|---------------|--------------|
+| 24.16 M               | 10.24         | 172.69       |
 ### Feature Distribution Alignment Visualization
 
 <table style="width:100%; border-collapse: collapse;">
