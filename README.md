@@ -39,7 +39,7 @@ Serves as the **synthetic data generator** for the OPUA framework. It addresses 
 - **High-Quality Output**: Produces synthetic images and corresponding binary masks (0 = inlier, 255 = outlier) for direct use in model training.
 
 ### Inference Efficiency
-| Model Parameter Count | Inference FPS | Model GFLOPs |
+| Param# | FPS | GFLOPS |
 |-----------------------|---------------|--------------|
 | 24.16 M               | 10.24         | 172.69       |
 ### Feature Distribution Alignment Visualization
