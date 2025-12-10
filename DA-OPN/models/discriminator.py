@@ -1,5 +1,5 @@
 """
-Discriminator network: Determines the authenticity of synthetic scene graphs
+Discriminator Network: Determines the authenticity of synthetic scene graphs
 Judges by comparing the feature distribution of synthetic images with real images from the Fishyscape dataset
 """
 
@@ -18,20 +18,13 @@ class ResNet50Backbone(nn.Module):
     """
     def __init__(self, output_dim=256):
         super().__init__()
-
-        # Use ResNet50 as the feature extraction backbone
+        
+        # Use ResNet50 as feature extraction backbone
         resnet = models.resnet50(weights=ResNet50_Weights.IMAGENET1K_V1)
-        # Save layers for feature extraction
-        self.conv1 = resnet.conv1
-        self.bn1 = resnet.bn1
-        self.relu = resnet.relu
-        self.maxpool = resnet.maxpool
-        self.layer1 = resnet.layer1
-        self.layer2 = resnet.layer2
-        self.layer3 = resnet.layer3
-        self.layer4 = resnet.layer4
-        self.feature_dim = 2048  # Number of channels in the last layer of ResNet50
-
+        # Remove the final average pooling and fully connected layers, keep only feature extraction part
+        self.features = nn.Sequential(*list(resnet.children())[:-2])
+        self.feature_dim = 2048  # Number of channels in ResNet50's last layer
+        
         # Global average pooling + projection layer
         self.avgpool = nn.AdaptiveAvgPool2d(1)
         self.proj = nn.Sequential(
@@ -39,67 +32,31 @@ class ResNet50Backbone(nn.Module):
             nn.ReLU(inplace=True),
             nn.Linear(output_dim, output_dim)
         )
-
-    def forward(self, x, return_features=False, feature_layer='layer4'):
+        
+    def forward(self, x):
         """
         Args:
             x: [B, 3, H, W] Input images
-            return_features: Whether to return intermediate feature maps
-            feature_layer: Which layer's feature map to return ('conv1', 'layer1', 'layer2', 'layer3', 'layer4')
         Returns:
-            feat: [B, output_dim] Feature vector
-            or (feat, features): Feature vector and feature map
+            feat: [B, output_dim] Feature vectors
         """
-        # Save intermediate feature maps
-        features_dict = {}
+        x = self.features(x)
+        x = self.avgpool(x)
+        x = x.view(x.size(0), -1)
+        x = self.proj(x)
+        return F.normalize(x, p=2, dim=1)  # L2 normalization
 
-        x = self.conv1(x)
-        features_dict['conv1'] = x
-        x = self.bn1(x)
-        x = self.relu(x)
-        features_dict['bn1_relu'] = x
-        x = self.maxpool(x)
-        features_dict['maxpool'] = x
-
-        x = self.layer1(x)
-        features_dict['layer1'] = x
-        x = self.layer2(x)
-        features_dict['layer2'] = x
-        x = self.layer3(x)
-        features_dict['layer3'] = x
-        x = self.layer4(x)
-        features_dict['layer4'] = x
-
-        if return_features:
-            if feature_layer in features_dict:
-                features = features_dict[feature_layer]
-            else:
-                features = features_dict['layer4']  # Default to the last layer
-
-            # Global pooling and projection
-            x_pooled = self.avgpool(features)
-            x_pooled = x_pooled.view(x_pooled.size(0), -1)
-            x_proj = self.proj(x_pooled)
-            x_normalized = F.normalize(x_proj, p=2, dim=1)
-
-            return x_normalized, features
-        else:
-            # Only return the final feature vector
-            x = self.avgpool(x)
-            x = x.view(x.size(0), -1)
-            x = self.proj(x)
-            return F.normalize(x, p=2, dim=1)  # L2 normalization
 
 class DistributionDiscriminator(nn.Module):
     """
-    Distribution discriminator
-    Determines authenticity by comparing the feature distribution of synthetic and real images
+    Feature distribution discriminator
+    Determines authenticity by comparing feature distributions of synthetic and real images
     """
     def __init__(self, feature_dim=256, hidden_dim=128):
         super().__init__()
         self.feature_dim = feature_dim
         
-        # Feature statistics extraction
+        # Feature statistics extraction (mean, variance, etc.)
         self.stat_net = nn.Sequential(
             nn.Linear(feature_dim, hidden_dim),
             nn.ReLU(inplace=True),
@@ -107,7 +64,7 @@ class DistributionDiscriminator(nn.Module):
             nn.ReLU(inplace=True)
         )
         
-        # Realness score prediction
+        # Realness score prediction - enhanced version for better discrimination
         self.realness_head = nn.Sequential(
             nn.Linear(hidden_dim, hidden_dim // 2),
             nn.ReLU(inplace=True),
@@ -115,7 +72,7 @@ class DistributionDiscriminator(nn.Module):
             nn.Linear(hidden_dim // 2, hidden_dim // 4),
             nn.ReLU(inplace=True),
             nn.Linear(hidden_dim // 4, 1),
-            nn.Sigmoid()  # Output realness score between 0 and 1
+            nn.Sigmoid()  # Output realness scores between 0-1
         )
         
     def forward(self, features):
@@ -142,7 +99,7 @@ class DistributionDiscriminator(nn.Module):
 class RealismDiscriminator(nn.Module):
     """
     Complete realism discriminator
-    Combines ResNet50 backbone and distribution discriminator
+    Combines ResNet50 backbone with distribution discriminator
     """
     def __init__(
         self,
@@ -152,38 +109,28 @@ class RealismDiscriminator(nn.Module):
         super().__init__()
         self.backbone = ResNet50Backbone(feature_dim)
         self.discriminator = DistributionDiscriminator(feature_dim, hidden_dim)
-
-    def forward(self, images, return_features=False, feature_layer='layer4'):
+        
+    def forward(self, images):
         """
         Args:
             images: [B, 3, H, W] Input images (synthetic or real)
-            return_features: Whether to return intermediate feature maps
-            feature_layer: Which layer's feature map to return
         Returns:
             features: [B, feature_dim] Feature vectors
-            realness_scores: [B] Authenticity scores
-            or (features, features_maps, realness_scores): Feature vectors, feature maps, authenticity scores
+            realness_scores: [B] Realness scores
         """
-        if return_features:
-            features, features_maps = self.backbone(images, return_features=True, feature_layer=feature_layer)
-            realness_scores = self.discriminator(features)
-            return features, features_maps, realness_scores
-        else:
-            features = self.backbone(images)
-            realness_scores = self.discriminator(features)
-            return features, realness_scores
-
-    def extract_features(self, images, return_features=False, feature_layer='layer4'):
-        if return_features:
-            return self.backbone(images, return_features=True, feature_layer=feature_layer)
-        else:
-            return self.backbone(images)
+        features = self.backbone(images)
+        realness_scores = self.discriminator(features)
+        return features, realness_scores
+    
+    def extract_features(self, images):
+        """Only extract features without computing scores"""
+        return self.backbone(images)
 
 
 class DiscriminatorCriterion(nn.Module):
     """
-    Discriminator loss function
-    Combines soft InfoNCE, distribution alignment (mean + covariance), and listwise ranking supervision
+    Loss function for discriminator
+    Combines soft InfoNCE, distribution alignment (mean + covariance) with listwise ranking supervision
     """
     def __init__(
         self,
@@ -219,8 +166,8 @@ class DiscriminatorCriterion(nn.Module):
         Args:
             synthetic_features: Synthetic image features
             real_features: Real image features (memory bank)
-            synthetic_scores: Continuous scores from discriminator for synthetic images
-            group_indices: List of candidate box index lists corresponding to each background image
+            synthetic_scores: Continuous scores of synthetic images from discriminator
+            group_indices: List of candidate box indices for each background image
         """
         device = synthetic_features.device
         num_synth = synthetic_features.size(0)
@@ -295,15 +242,17 @@ class DiscriminatorCriterion(nn.Module):
                 loss_rank = torch.tensor(0.0, device=device)
 
         # -------- Score Sparsity Loss --------
-        # Encourage sparser score distribution to increase discrimination
+        # Encourage more sparse score distribution to increase discrimination
         if group_indices is not None and num_synth > 1:
             sparsity_losses = []
             for indices in group_indices:
                 if indices is not None and len(indices) > 1:
                     idx_tensor = torch.as_tensor(indices, device=device, dtype=torch.long)
                     group_scores = synthetic_scores[idx_tensor]
+                    # Use variance as sparsity metric: higher variance means more dispersed score distribution
                     score_mean = group_scores.mean()
                     score_var = group_scores.var()
+                    # We want to maximize variance, so minimize negative variance
                     sparsity_losses.append(-score_var)
 
             if len(sparsity_losses) > 0:
