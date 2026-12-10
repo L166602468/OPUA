@@ -213,6 +213,8 @@ Key configuration file:
 configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_uncertainty_loss.yaml
 ```
 
+Key settings:
+```yaml
 INPUT:
   DATASET_MAPPER_NAME: "mask_former_semantic_binary"
 
