@@ -187,7 +187,7 @@ class SyntheticDataGenerator:
                     center_x = np.random.randint(0, W)
                 else:
                     continue
-            】
+            
             max_w_left = center_x
             max_w_right = W - center_x
             max_h_top = center_y

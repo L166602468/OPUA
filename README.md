@@ -1,6 +1,6 @@
 # Improving Road Anomaly Segmentation via Object Placement and Uncertainty Awareness
 
-![Framework of OPUA](https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/Framework.png)  
+![Framework of OPUA](DA-OPN/assets/Framework.jpg)  
 
 ## Project Overview
 This project presents the complete implementation of the **OPUA (Object Placement with Uncertainty-Aware training)** framework, which builds upon open-set semantic segmentation baselines (UNO and EAM) to address road anomaly segmentation challenges in safety-critical scenarios (e.g., autonomous driving). The framework combines realistic out-of-distribution (OoD) synthetic data generation with uncertainty-aware training, significantly enhancing the model's robustness in detecting unknown road hazards (such as fallen cargo, stray animals, and construction debris) and generalizing across complex open-world driving environments.
@@ -20,7 +20,7 @@ Published in BMVC 2024
 ## Key Innovations & Contributions
 1. Proposes the **Distribution-Aligned Object Placement Network (DA-OPN)** to generate spatially and semantically coherent OoD data, resolving the unrealistic object placement issue of naive copy-paste methods.
 2. Introduces an **uncertainty-aware learning strategy** that fuses energy and entropy metrics for hard-example mining, guiding the model to focus on ambiguous high-information regions.
-3. Achieves state-of-the-art (SOTA) performance on four benchmark datasets, with 95.80% AP on SMIYC RO-21 and an average FPR₉₅ of 3.00%.
+3. Achieves strong pixel-level anomaly segmentation performance across four local evaluation splits—Road Anomaly (test, 60 images), Fishyscapes L&F (val, 100 images), SMIYC RA-21 (val, 10 images), and SMIYC RO-21 (val, 30 images)—reaching 94.86±0.41% AP on SMIYC RO-21 (val) and reducing the four-benchmark average FPR₉₅ from 5.39% (synthetic-only UNO re-run) to 3.17% across 3 seeds using the 810-image BDD-Anomaly reference manifest.
 
 
 ### Core Workflow
@@ -46,12 +46,12 @@ Serves as the **synthetic data generator** for the OPUA framework. It addresses 
     <td style="width:50%; padding:0 15px; text-align:center; vertical-align:top;">
       <h4>Before Alignment</h4>
       <p>The feature distribution of naive synthetic data deviates significantly from real anomalies, leading to poor model generalization:</p>
-      <img src="https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/distribution.png" alt="Feature Distribution (Before Alignment)" style="max-width:100%;">
+      <img src="DA-OPN/assets/distribution.png" alt="Feature Distribution (Before Alignment)" style="max-width:100%;">
     </td>
     <td style="width:50%; padding:0 15px; text-align:center; vertical-align:top;">
       <h4>Covariance Alignment Effect</h4>
       <p>The covariance alignment loss (proposed in Eq. (1) of the paper) effectively reduces the statistical discrepancy between synthetic and real features during training:</p>
-      <img src="https://github.com/L166602468/OPUA/blob/main/DA-OPN/assets/loss.png" alt="Covariance Alignment Loss Curve" style="max-width:100%;">
+      <img src="DA-OPN/assets/loss.png" alt="Covariance Alignment Loss Curve" style="max-width:100%;">
     </td>
   </tr>
 </table>
@@ -69,7 +69,7 @@ Serves as the **synthetic data generator** for the OPUA framework. It addresses 
 #### Environment Setup
 ```bash
 # Create and activate conda environment
-conda env create --file=DA-OPN.yml
+conda env create --file=OA-OPN.yml
 conda activate DA-OPN
 ```
 
@@ -83,13 +83,13 @@ conda activate DA-OPN
 | Dataset | Purpose | Format Requirements | Necessity |
 |---------|---------|---------------------|-----------|
 | Cityscapes | Provide background scene images and semantic segmentation annotations | PNG (RGB images + labelIds annotations) | ✅ Required |
-| COCO | Extract OoD object images and masks | RGBA object images + single-channel grayscale masks | ✅ Required |
-| Fishyscapes | Real anomaly reference for feature alignment | PNG/JPG (RGB images) | ⚠️ Optional (recommended for better alignment) |
+| COCO | Extract Cityscapes-disjoint OoD object images and masks | RGBA object images + single-channel grayscale masks | ✅ Required |
+| BDD-Anomaly (local alias: `BDD100K_anomaly_train`) | Independent unlabeled scene-level real anomaly reference (810 anomalous test-split images, disjoint from all evaluation benchmarks) | PNG/JPG (RGB images) | ⚠️ Optional (recommended for better alignment) |
 
 #### Dataset Structure
 ```
 data/
-├── cityscapes/
+├── city_scape/
 │   ├── images/
 │   │   └── city_gt_fine/
 │   │       ├── train/          # Training background images
@@ -100,17 +100,17 @@ data/
 │           ├── train/          # Training semantic annotations
 │           ├── val/            # Validation annotations (optional)
 │           └── test/           # Test annotations (optional)
-├── coco/
-│   ├── 1_person/
-│   │   ├── objects/            # Person OoD images (RGBA)
+├── coco/                       # Strictly Cityscapes-disjoint OOD categories
+│   ├── 17_dog/
+│   │   ├── objects/            # Object images (RGBA)
 │   │   └── masks/              # Corresponding grayscale masks
-│   ├── 2_bicycle/
+│   ├── 28_umbrella/
 │   │   ├── objects/
 │   │   └── masks/
-│   └── ... (other COCO categories)
-└── fishyscapes/ (optional)
-    └── LostAndFound/
-        └── original/           # Real anomaly reference images
+│   └── ... (other non-Cityscapes COCO categories)
+└── real_anomaly_ref/ (optional, independent from evaluation benchmarks)
+    └── BDD100K_anomaly_train/
+        └── images/             # Real anomaly reference images
 ```
 
 
@@ -118,6 +118,7 @@ data/
 #### Training DA-OPN
 ```bash
 python main.py \
+    --train_discriminator \
     --discriminator_epochs 50 \
     --discriminator_lr 1e-4 \
     --data_path /path/to/your/data \
@@ -227,30 +228,34 @@ DATASETS:
 - `--eval-only`: Evaluation only mode (optional)
 
 ### Inference/Evaluation
+Because `DenseOODDetectionEvaluatorUNO` uses `distributed=False`, run evaluation with `--num-gpus 1` so all images in each split are evaluated in a single process.
+
 #### Single Dataset Evaluation
 ```bash
 python train_uncertainty.py \
     --config-file configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_uncertainty_loss.yaml \
+    --num-gpus 1 \
     --eval-only \
     MODEL.WEIGHTS path/to/your/model.pth \
-    DATASETS.TEST fs_static_val
+    DATASETS.TEST "('fs_static_val',)"
 ```
 
 #### Multiple Dataset Evaluation
 ```bash
 python train_uncertainty.py \
     --config-file configs/cityscapes/semantic-segmentation/swin/maskformer2_swin_large_uncertainty_loss.yaml \
+    --num-gpus 1 \
     --eval-only \
     MODEL.WEIGHTS path/to/your/model.pth \
-    DATASETS.TEST "('fs_static_val', 'fs_laf_val', 'road_anomaly')"
+    DATASETS.TEST "('road_anomaly', 'fs_laf_val', 'smiyc_anomalytrack_val', 'smiyc_obstacletrack_val')"
 ```
 
 #### Available Validation Datasets
 - `fs_static_val`: Fishyscapes Static
 - `fs_laf_val`: Fishyscapes LostAndFound
 - `road_anomaly`: Road Anomaly
-- `smiyc_anomalytrack_val`: SegmentMe AnomalyTrack
-- `smiyc_obstacletrack_val`: SegmentMe ObstacleTrack
+- `smiyc_anomalytrack_val`: SegmentMe AnomalyTrack (10 validation images)
+- `smiyc_obstacletrack_val`: SegmentMe ObstacleTrack (30 validation images; 100 GT obstacle instances)
 
 #### Evaluation Metrics
 - **FPR@TPR95**: False Positive Rate at True Positive Rate = 95%
@@ -270,10 +275,12 @@ python train_uncertainty.py \
 ### Custom Modifications in Extended Version
 The uncertainty-aware segmentation trainer includes these key modifications:
 
-1. **Uncertainty Loss Functions** (`mask2former/modeling/criterion.py`)
-   - Energy-based uncertainty: `-log(sum(exp(logits)))`
-   - Entropy-based uncertainty: `-sum(p * log(p))`
-   - Combined uncertainty: Weighted combination
+1. **Uncertainty Loss Functions & Stage-1 Alignment Notes** (`mask2former/modeling/criterion.py`, `DA-OPN/models/discriminator.py`)
+   - Energy-based uncertainty: `sigmoid(-logsumexp(logits))` (higher value = higher uncertainty)
+   - Entropy-based uncertainty: `-sum(p * log(p)) / log(C)`
+   - Combined uncertainty: `0.5 * (energy_norm + entropy_norm)` jointly optimized with individual energy and entropy branches on matched queries (weights: 1.0, 0.5, 0.5)
+   - Test-time inference uses the standard UNO anomaly score (`ood_detection_evaluation_UNO.py`) with zero extra inference overhead
+   - In Stage-1 (`DA-OPN/models/discriminator.py`), when `temperature == teacher_temperature == 0.07`, `loss_contrast` evaluates to zero and contributes zero gradient; Stage-1 feature alignment and ranking are driven by `loss_kl`, `loss_l2`, `loss_cov`, `loss_rank`, and `loss_sparse`.
 
 2. **Dataset Registration** (`mask2former/data/datasets/register_synthetic.py`)
    - Registers synthetic training dataset with binary masks from DA-OPN

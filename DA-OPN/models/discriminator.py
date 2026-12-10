@@ -188,6 +188,10 @@ class DiscriminatorCriterion(nn.Module):
         synthetic_features = F.normalize(synthetic_features, p=2, dim=1)
         
         # -------- InfoNCE with soft targets --------
+        # Note: When temperature == teacher_temperature (both 0.07 by default) and both branches
+        # share the identical similarity matrix with stop-gradient on the teacher, KL(p || p) = 0
+        # and this term contributes zero gradient; alignment is driven by loss_kl, loss_l2, loss_cov,
+        # loss_rank, and loss_sparse.
         logits_student = torch.mm(synthetic_features, real_features.t()) / self.temperature  # [N, M]
         with torch.no_grad():
             teacher_logits = torch.mm(synthetic_features.detach(), real_features.detach().t()) / self.teacher_temperature

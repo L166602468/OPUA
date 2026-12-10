@@ -117,13 +117,21 @@ class CityscapesDataset(torch.utils.data.Dataset):
 class COCOObjectDataset:
     """
     COCO object dataset
-    Loads object images and masks from the coco folder
+    Loads OOD object images and masks from the coco folder while strictly excluding
+    categories overlapping with Cityscapes' 19 closed-set in-distribution classes.
     """
-    def __init__(self, coco_root: str):
+    # Categories overlapping with Cityscapes 19 training classes (must be excluded from OOD pool)
+    EXCLUDED_CITYSCAPES_OVERLAP_CATEGORIES = {
+        'person', 'bicycle', 'car', 'motorcycle', 'bus', 'train', 'truck',
+        'traffic_light', 'traffic light', 'stop_sign', 'stop sign'
+    }
+
+    def __init__(self, coco_root: str, exclude_cityscapes_overlap: bool = True):
         """
         Args:
             coco_root: Path to the coco folder, containing subfolders organized by category
-                      Example: 1_person/objects/, 2_bicycle/objects/, 3_car/objects/
+                      Example: 17_dog/objects/, 28_umbrella/objects/, etc.
+            exclude_cityscapes_overlap: Whether to exclude categories overlapping with Cityscapes 19 classes
         """
         self.coco_root = Path(coco_root)
         self.objects = {}  # {category_id: [object_paths]}
@@ -132,11 +140,15 @@ class COCOObjectDataset:
         # Scan all category folders
         for item in self.coco_root.iterdir():
             if item.is_dir() and not item.name.endswith('.zip'):
-                # Try to parse category ID and name (e.g., 1_person, 3_car)
+                # Try to parse category ID and name (e.g., 17_dog, 28_umbrella)
                 parts = item.name.split('_')
                 if len(parts) >= 2 and parts[0].isdigit():
                     category_id = int(parts[0])
-                    category_name = '_'.join(parts[1:])
+                    category_name = '_'.join(parts[1:]).lower()
+
+                    if exclude_cityscapes_overlap and category_name in self.EXCLUDED_CITYSCAPES_OVERLAP_CATEGORIES:
+                        print(f"Excluded Cityscapes-overlapping category {category_id} ({category_name}) from OOD pool")
+                        continue
                     
                     objects_dir = item / 'objects'
                     masks_dir = item / 'masks'
@@ -207,36 +219,52 @@ class COCOObjectDataset:
         return obj_img, mask
 
 
-class FishyscapesDataset(torch.utils.data.Dataset):
+class RealAnomalyReferenceDataset(torch.utils.data.Dataset):
     """
-    Fishyscapes dataset loader
-    Real scene images for discriminator training
+    Independent real-scene anomaly reference dataset for discriminator distribution alignment.
+    Defaults to BDD100K_anomaly_train (strictly disjoint from all evaluation benchmarks).
     """
     def __init__(
         self,
-        fishyscapes_root: str,
-        subset: str = 'LostAndFound',
+        reference_root: str,
+        subset: str = 'BDD100K_anomaly_train',
+        file_list_path: Optional[str] = None,
         transforms=None
     ):
         """
         Args:
-            fishyscapes_root: Path to the fishyscapes folder
-            subset: 'LostAndFound' or 'Static'
+            reference_root: Path to the real anomaly reference root folder
+            subset: Dataset subset name (default: 'BDD100K_anomaly_train')
+            file_list_path: Optional path to a text file listing approved reference image filenames
             transforms: Data augmentation transforms
         """
-        self.fishyscapes_root = Path(fishyscapes_root)
+        if 'lostandfound' in subset.lower() or 'fishyscapes' in str(reference_root).lower():
+            raise ValueError(
+                f"Evaluation dataset '{subset}' cannot be used as alignment reference to prevent data leakage."
+            )
+
+        self.reference_root = Path(reference_root)
         self.subset = subset
         self.transforms = transforms
         
-        # Image directory
-        self.img_dir = self.fishyscapes_root / subset / 'original'
+        # Image directory (supports <root>/<subset>/images or <root>/<subset>/original or <root>/<subset>)
+        candidate_dirs = [
+            self.reference_root / subset / 'images',
+            self.reference_root / subset / 'original',
+            self.reference_root / subset,
+        ]
+        self.img_dir = next((d for d in candidate_dirs if d.exists()), candidate_dirs[0])
         
         # Get all image files
-        self.img_files = sorted(list(self.img_dir.glob('*.png')))
-        if len(self.img_files) == 0:
-            self.img_files = sorted(list(self.img_dir.glob('*.jpg')))
+        all_files = sorted(list(self.img_dir.glob('*.png'))) + sorted(list(self.img_dir.glob('*.jpg')))
+        if file_list_path is not None and Path(file_list_path).exists():
+            with open(file_list_path, 'r', encoding='utf-8') as f:
+                allowed_names = {line.strip() for line in f if line.strip()}
+            self.img_files = [p for p in all_files if p.name in allowed_names or p.stem in allowed_names]
+        else:
+            self.img_files = all_files
         
-        print(f"Found {len(self.img_files)} images in Fishyscapes {subset}")
+        print(f"Found {len(self.img_files)} independent reference images in {subset}")
     
     def __len__(self):
         return len(self.img_files)
@@ -422,25 +450,29 @@ def build_cityscapes_dataset(split, args):
     return dataset
 
 
-def build_fishyscapes_dataset(args):
-    """Build Fishyscapes dataset"""
-    fishyscapes_root = getattr(args, 'fishyscapes_root', None)
-    if fishyscapes_root is None:
-        fishyscapes_root = Path(args.data_path) / 'fishyscapes'
+def build_real_anomaly_dataset(args):
+    """Build independent real anomaly reference dataset (strictly disjoint from evaluation sets)"""
+    reference_root = getattr(args, 'real_anomaly_root', None)
+    if reference_root is None:
+        reference_root = Path(args.data_path) / 'real_anomaly_ref'
     
-    dataset = FishyscapesDataset(
-        fishyscapes_root=str(fishyscapes_root),
-        subset=getattr(args, 'fishyscapes_subset', 'LostAndFound'),
+    dataset = RealAnomalyReferenceDataset(
+        reference_root=str(reference_root),
+        subset=getattr(args, 'real_anomaly_subset', 'BDD100K_anomaly_train'),
+        file_list_path=getattr(args, 'reference_file_list', None),
         transforms=make_transforms('train')
     )
     return dataset
 
 
 def build_coco_object_dataset(args):
-    """Build COCO object dataset"""
+    """Build COCO object dataset with Cityscapes closed-set overlap filtering"""
     coco_root = getattr(args, 'coco_root', None)
     if coco_root is None:
         coco_root = Path(args.data_path) / 'coco'
     
-    dataset = COCOObjectDataset(coco_root=str(coco_root))
+    dataset = COCOObjectDataset(
+        coco_root=str(coco_root),
+        exclude_cityscapes_overlap=not getattr(args, 'allow_cityscapes_overlap', False)
+    )
     return dataset

@@ -254,8 +254,9 @@ class SetCriterion(nn.Module):
         is_inlier = 1.0 - is_ood  # [M]
         
         # 归一化不确定性分数到 [0, 1] 范围
-        # Energy: 越大表示越不确定，需要取负或反转
-        energy_norm = torch.sigmoid(-energy)  # 反转：能量低 -> 不确定度高
+        # Energy = -logsumexp(logits): 置信度越低/越不确定，能量值越大（越接近0或正值）
+        # 因此直接对 energy 取 sigmoid，使高不确定性对应接近 1 的值，与 Eq. (11) 和 entropy_norm 方向一致
+        energy_norm = torch.sigmoid(energy)
         
         # Entropy: 归一化到 [0, 1]，最大熵为 log(C)
         max_entropy = np.log(self.num_classes)
@@ -264,8 +265,7 @@ class SetCriterion(nn.Module):
         # 组合不确定性分数
         uncertainty_score = (energy_norm + entropy_norm) / 2.0
         
-        # 损失：对于异常样本，不确定性应该高；对于正常样本，不确定性应该低
-        # 使用二元交叉熵损失
+        # 损失：对融合分数 U 以及 E、H 两个独立分支同时施加 BCE 监督，防止融合优化时某一分支梯度退化
         target_uncertainty = is_ood  # 异常样本的目标不确定性为1，正常为0
         
         # 计算损失

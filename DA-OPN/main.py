@@ -30,7 +30,7 @@ except ImportError:
         return {}
 from datasets.multi_dataset_loader import (
     build_cityscapes_dataset,
-    build_fishyscapes_dataset,
+    build_real_anomaly_dataset,
     build_coco_object_dataset
 )
 from engine import (
@@ -99,11 +99,13 @@ def get_args_parser():
 
     # Dataset parameters
     parser.add_argument('--dataset_file', default='Cityscapes', type=str)
-    parser.add_argument('--data_path', required=True, type=str, help='Root path containing city_scape, coco, fishyscapes folders')
+    parser.add_argument('--data_path', required=True, type=str, help='Root path containing city_scape, coco, real_anomaly_ref folders')
     parser.add_argument('--cityscapes_root', type=str, help='Path to city_scape folder (default: data_path/city_scape)')
     parser.add_argument('--coco_root', type=str, help='Path to coco folder (default: data_path/coco)')
-    parser.add_argument('--fishyscapes_root', type=str, help='Path to fishyscapes folder (default: data_path/fishyscapes)')
-    parser.add_argument('--fishyscapes_subset', default='LostAndFound', type=str, choices=['LostAndFound', 'Static'])
+    parser.add_argument('--real_anomaly_root', type=str, help='Path to independent real anomaly reference folder (default: data_path/real_anomaly_ref)')
+    parser.add_argument('--real_anomaly_subset', default='BDD100K_anomaly_train', type=str, help='Independent alignment reference subset (disjoint from evaluation benchmarks)')
+    parser.add_argument('--reference_file_list', default=None, type=str, help='Optional file list of approved alignment reference images')
+    parser.add_argument('--allow_cityscapes_overlap', action='store_true', help='Disable filtering of COCO categories overlapping with Cityscapes 19 classes (not recommended)')
     parser.add_argument('--device', default='cpu', type=str)
     parser.add_argument('--seed', default=42, type=int)
     parser.add_argument('--resume', default='', type=str)
@@ -216,10 +218,10 @@ def main(args):
             num_workers=args.num_workers
         )
         
-        # Fishyscape loader  (for real image reference in discriminator training)
+        # Independent real anomaly reference loader (for distribution alignment in discriminator training)
         fishyscape_loader = None
         try:
-            fishyscape_dataset = build_fishyscapes_dataset(args)
+            real_anomaly_dataset = build_real_anomaly_dataset(args)
             # Use custom collate function to handle different image sizes
             def simple_collate_fn(batch):
                 images = [item[0] for item in batch]
@@ -236,15 +238,15 @@ def main(args):
                     padded_images.append(img)
                 return torch.stack(padded_images), targets
             fishyscape_loader = DataLoader(
-                fishyscape_dataset,
+                real_anomaly_dataset,
                 batch_size=args.batch_size,
                 shuffle=True,
                 num_workers=0,
                 collate_fn=simple_collate_fn
             )
-            print(f"Loaded Fishyscapes dataset with {len(fishyscape_dataset)} images")
+            print(f"Loaded independent real anomaly reference dataset with {len(real_anomaly_dataset)} images")
         except Exception as e:
-            print(f"Warning: Failed to load Fishyscapes dataset: {e}")
+            print(f"Warning: Failed to load real anomaly reference dataset: {e}")
         
         # COCO object dataset (for synthetic data generation)
         coco_object_dataset = None

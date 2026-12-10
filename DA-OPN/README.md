@@ -1,7 +1,7 @@
 # DA-OPN: Distribution-Aligned Object Placement Network
 This repository provides a complete implementation of training and inference for the **Distribution-Aligned Object Placement Network (DA-OPN)**. It focuses on training a network capable of judging the authenticity of synthetic scene graphs and rapidly performing inference based on the trained model to output high-quality synthetic images.
 
-DA-OPN is a network for evaluating the authenticity of synthetic scene graphs. It determines the rationality of synthetic results by comparing the feature distributions of synthetic graphs with real scene graphs (e.g., the Fishyscape dataset). Combining a feature extraction backbone with a distribution discriminator, this model effectively distinguishes between reasonable and unreasonable object placements in natural scenes.
+DA-OPN is a network for evaluating the authenticity of synthetic scene graphs. It determines the rationality of synthetic results by comparing the feature distributions of synthetic graphs with an independent real-anomaly reference set (the 810-image anomalous test split of BDD-Anomaly, stored under the local directory alias `BDD100K_anomaly_train` and strictly disjoint from all evaluation benchmarks). Combining a feature extraction backbone with a distribution discriminator, this model effectively distinguishes between reasonable and unreasonable object placements in natural scenes. Under the default equal-temperature configuration (`temperature = teacher_temperature = 0.07`), `loss_contrast` evaluates to zero and contributes zero gradient, so Stage-1 alignment and candidate ranking are driven by the remaining five active losses (`loss_kl`, `loss_l2`, `loss_cov`, `loss_rank`, and `loss_sparse`).
 
 ## 📦 Installation
 ### Prerequisites
@@ -30,8 +30,8 @@ We provide the following pretrained models:
 | Dataset      | Purpose                                  | Format Requirements                          | Necessity |
 |--------------|------------------------------------------|----------------------------------------------|-----------|
 | Cityscapes   | Provide scene images and segmentation annotations | PNG (RGB images + labelIds annotations)      | ✅ Required |
-| COCO         | Extract object images and masks          | RGBA object images + single-channel grayscale masks | ✅ Required |
-| Fishyscapes  | Real scene reference | PNG/JPG (RGB images)                         | ⚠️ Optional |
+| COCO         | Extract Cityscapes-disjoint OOD object images and masks | RGBA object images + single-channel grayscale masks | ✅ Required |
+| BDD-Anomaly (local alias: `BDD100K_anomaly_train`) | Independent real anomaly reference (810 anomalous test-split images, disjoint from evaluation benchmarks) | PNG/JPG (RGB images) | ⚠️ Optional |
 
 ### Dataset Structure
 ```
@@ -47,17 +47,17 @@ data/
 │           ├── train/          # Training annotations
 │           ├── val/            # Validation annotations (optional)
 │           └── test/           # Test annotations (optional)
-├── coco/
-│   ├── 1_person/
-│   │   ├── objects/            # Person images (RGBA)
+├── coco/                       # Strictly Cityscapes-disjoint OOD categories
+│   ├── 17_dog/
+│   │   ├── objects/            # Object images (RGBA)
 │   │   └── masks/              # Corresponding masks (grayscale)
-│   ├── 2_bicycle/
+│   ├── 28_umbrella/
 │   │   ├── objects/
 │   │   └── masks/
-│   └── ... (other categories)
-└── fishyscapes/ (optional)
-    └── LostAndFound/
-        └── original/           # Real scene images
+│   └── ... (other non-Cityscapes categories)
+└── real_anomaly_ref/ (optional)
+    └── BDD100K_anomaly_train/
+        └── images/             # Independent real scene reference images
 ```
 
 ## 📚 Usage
@@ -67,6 +67,7 @@ data/
 #### Core Training Command
 ```bash
 python main.py \
+    --train_discriminator \
     --discriminator_epochs 50 \
     --discriminator_lr 1e-4 \
     --data_path /path/to/your/data \

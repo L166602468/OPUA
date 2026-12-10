@@ -50,8 +50,8 @@ def calculate_stat(conf, gt):
     
     # FPR@TPR95: 当TPR=0.95时的FPR值
     if len(fpr[tpr >= 0.95]) > 0:
-    fpr_best = fpr[tpr >= 0.95][0]
-    tau = threshold[tpr >= 0.95][0]
+        fpr_best = fpr[tpr >= 0.95][0]
+        tau = threshold[tpr >= 0.95][0]
     else:
         fpr_best = 1.0
         tau = threshold[-1] if len(threshold) > 0 else 0.0
